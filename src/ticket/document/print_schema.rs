@@ -1,7 +1,7 @@
 use std::fmt;
 use xml::name::OwnedName;
 
-#[derive(Clone, PartialEq, Eq, Hash, fmt_derive::Debug)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
 /// Represents a Print Schema document.
 pub enum PrintSchemaDocument {
     /// Documents that typed as [`PrintCapabilitiesDocument`].
@@ -10,7 +10,7 @@ pub enum PrintSchemaDocument {
     PrintTicket(PrintTicketDocument),
 }
 
-#[derive(Clone, PartialEq, Eq, Hash, fmt_derive::Debug)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
 /// Represents a PrintCapabilities document.
 pub struct PrintCapabilitiesDocument {
     /// Properties of the document
@@ -21,7 +21,7 @@ pub struct PrintCapabilitiesDocument {
     pub features: Vec<PrintFeature>,
 }
 
-#[derive(Clone, PartialEq, Eq, Hash, fmt_derive::Debug)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
 /// Represents a PrintTicket document.
 pub struct PrintTicketDocument {
     /// Properties of the document
@@ -32,11 +32,10 @@ pub struct PrintTicketDocument {
     pub features: Vec<PrintFeature>,
 }
 
-#[derive(Clone, PartialEq, Eq, Hash, fmt_derive::Debug)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 /// Represents a Print Feature.
 pub struct PrintFeature {
     /// The name of the feature.
-    #[fmt("{}", self.name)]
     pub name: OwnedName,
     /// Properties of the feature
     pub properties: Vec<Property>,
@@ -46,32 +45,28 @@ pub struct PrintFeature {
     pub features: Vec<PrintFeature>,
 }
 
-#[derive(Clone, PartialEq, Eq, Hash, fmt_derive::Debug)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 /// Represents a parameter initialization used in a [`PrintTicketDocument`].
 pub struct ParameterInit {
     /// The name of the parameter.
-    #[fmt("{}", self.name)]
     pub name: OwnedName,
     /// The value of the parameter.
-    #[fmt("{:?}", self.value)]
     pub value: PropertyValue,
 }
 
-#[derive(Clone, PartialEq, Eq, Hash, fmt_derive::Debug)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 /// Represents a parameter definition used in a [`PrintCapabilitiesDocument`].
 pub struct ParameterDef {
     /// The name of the parameter.
-    #[fmt("{}", self.name)]
     pub name: OwnedName,
     /// Properties of the parameter
     pub properties: Vec<Property>,
 }
 
-#[derive(Clone, PartialEq, Eq, Hash, fmt_derive::Debug)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 /// Represents a possible option for a [`PrintFeature`].
 pub struct PrintFeatureOption {
     /// The name of the option.
-    #[fmt("{}", self.name.as_ref().map(|x| x.to_string()).unwrap_or("<unnamed>".to_string()))]
     pub name: Option<OwnedName>,
     /// Scored-properties of the option
     pub scored_properties: Vec<ScoredProperty>,
@@ -79,19 +74,16 @@ pub struct PrintFeatureOption {
     pub properties: Vec<Property>,
 }
 
-#[derive(Clone, PartialEq, Eq, Hash, fmt_derive::Debug)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 /// Represents a scored-property.
 /// A [`ScoredProperty`] declares a property that is intrinsic to an [Option](PrintFeatureOption).
 /// Such properties should be compared when evaluating how closely a requested Option matches a device-supported Option.
 pub struct ScoredProperty {
     /// The name of the scored-property.
-    #[fmt("{}", self.name.as_ref().map(|x| x.to_string()).unwrap_or("<unnamed>".to_string()))]
     pub name: Option<OwnedName>,
     /// The parameter that this scored-property depends on.
-    #[fmt("{}", self.parameter_ref.as_ref().map(|x| x.to_string()).unwrap_or("<unnamed>".to_string()))]
     pub parameter_ref: Option<OwnedName>,
     /// The value of the scored-property.
-    #[fmt("{}", self.value.as_ref().map(|x| format!("{:?}", x)).unwrap_or("<none>".to_string()))]
     pub value: Option<PropertyValue>,
     /// Sub-scored-properties of the scored-property
     pub scored_properties: Vec<ScoredProperty>,
@@ -99,14 +91,12 @@ pub struct ScoredProperty {
     pub properties: Vec<Property>,
 }
 
-#[derive(Clone, PartialEq, Eq, Hash, fmt_derive::Debug)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 /// Represents a property.
 pub struct Property {
     /// The name of the property.
-    #[fmt("{}", self.name)]
     pub name: OwnedName,
     /// The value of the property.
-    #[fmt("{}", self.value.as_ref().map(|x| format!("{:?}", x)).unwrap_or("<none>".to_string()))]
     pub value: Option<PropertyValue>,
     /// Sub-properties of the property
     pub properties: Vec<Property>,
@@ -133,6 +123,83 @@ impl fmt::Debug for PropertyValue {
             PropertyValue::QName(q) => write!(f, "QName({})", q),
             PropertyValue::Unknown(n, s) => write!(f, "Unknown({}, {:?})", n, s),
         }
+    }
+}
+
+/// The text `Debug` writes for an optional name: the name itself, or `<unnamed>`.
+fn name_or_unnamed(name: &Option<OwnedName>) -> String {
+    name.as_ref()
+        .map_or_else(|| "<unnamed>".to_string(), ToString::to_string)
+}
+
+/// The text `Debug` writes for an optional value: its own `Debug` text, or `<none>`.
+fn value_or_none(value: &Option<PropertyValue>) -> String {
+    value
+        .as_ref()
+        .map_or_else(|| "<none>".to_string(), |x| format!("{:?}", x))
+}
+
+impl fmt::Debug for PrintFeature {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PrintFeature")
+            .field("name", &format_args!("{}", self.name))
+            .field("properties", &self.properties)
+            .field("options", &self.options)
+            .field("features", &self.features)
+            .finish()
+    }
+}
+
+impl fmt::Debug for ParameterInit {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ParameterInit")
+            .field("name", &format_args!("{}", self.name))
+            .field("value", &format_args!("{:?}", self.value))
+            .finish()
+    }
+}
+
+impl fmt::Debug for ParameterDef {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ParameterDef")
+            .field("name", &format_args!("{}", self.name))
+            .field("properties", &self.properties)
+            .finish()
+    }
+}
+
+impl fmt::Debug for PrintFeatureOption {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PrintFeatureOption")
+            .field("name", &format_args!("{}", name_or_unnamed(&self.name)))
+            .field("scored_properties", &self.scored_properties)
+            .field("properties", &self.properties)
+            .finish()
+    }
+}
+
+impl fmt::Debug for ScoredProperty {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ScoredProperty")
+            .field("name", &format_args!("{}", name_or_unnamed(&self.name)))
+            .field(
+                "parameter_ref",
+                &format_args!("{}", name_or_unnamed(&self.parameter_ref)),
+            )
+            .field("value", &format_args!("{}", value_or_none(&self.value)))
+            .field("scored_properties", &self.scored_properties)
+            .field("properties", &self.properties)
+            .finish()
+    }
+}
+
+impl fmt::Debug for Property {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Property")
+            .field("name", &format_args!("{}", self.name))
+            .field("value", &format_args!("{}", value_or_none(&self.value)))
+            .field("properties", &self.properties)
+            .finish()
     }
 }
 
@@ -326,10 +393,128 @@ impl WithProperties for Property {
 #[cfg(test)]
 mod tests {
     use super::{
-        PrintCapabilitiesDocument, PrintSchemaDocument, PrintTicketDocument, Property,
-        PropertyValue, WithProperties,
+        ParameterDef, ParameterInit, PrintCapabilitiesDocument, PrintFeature, PrintFeatureOption,
+        PrintSchemaDocument, PrintTicketDocument, Property, PropertyValue, ScoredProperty,
+        WithProperties,
     };
     use xml::name::OwnedName;
+
+    /// The `Debug` text of every Print Schema type: a name is written as its text and an absent one
+    /// as `<unnamed>`, an absent value as `<none>`, and both stay on one line in the alternate form.
+    #[test]
+    fn debug_text_of_every_type() {
+        let qualified = OwnedName::qualified("Property2", "http://test.namespace/", Some("test"));
+        let property = Property {
+            name: qualified.clone(),
+            value: Some(PropertyValue::Integer(2)),
+            properties: vec![Property {
+                name: OwnedName::local("Sub"),
+                value: None,
+                properties: vec![],
+            }],
+        };
+        let scored_property = ScoredProperty {
+            name: Some(OwnedName::local("Scored")),
+            parameter_ref: None,
+            value: Some(PropertyValue::String("A".to_string())),
+            scored_properties: vec![ScoredProperty {
+                name: None,
+                parameter_ref: Some(OwnedName::local("Parameter")),
+                value: None,
+                scored_properties: vec![],
+                properties: vec![],
+            }],
+            properties: vec![],
+        };
+        let feature = PrintFeature {
+            name: OwnedName::local("Feature"),
+            properties: vec![],
+            options: vec![
+                PrintFeatureOption {
+                    name: None,
+                    scored_properties: vec![scored_property],
+                    properties: vec![],
+                },
+                PrintFeatureOption {
+                    name: Some(OwnedName::local("Option")),
+                    scored_properties: vec![],
+                    properties: vec![],
+                },
+            ],
+            features: vec![],
+        };
+        let capabilities: PrintSchemaDocument = PrintCapabilitiesDocument {
+            properties: vec![],
+            parameter_defs: vec![ParameterDef {
+                name: OwnedName::local("Definition"),
+                properties: vec![],
+            }],
+            features: vec![feature],
+        }
+        .into();
+        let ticket: PrintSchemaDocument = PrintTicketDocument {
+            properties: vec![property],
+            parameter_inits: vec![ParameterInit {
+                name: OwnedName::local("Init"),
+                value: PropertyValue::QName(qualified),
+            }],
+            features: vec![],
+        }
+        .into();
+
+        assert_eq!(
+            format!("{:?}", capabilities),
+            concat!(
+                "PrintCapabilities(PrintCapabilitiesDocument { properties: [], ",
+                "parameter_defs: [ParameterDef { name: Definition, properties: [] }], ",
+                "features: [PrintFeature { name: Feature, properties: [], ",
+                "options: [PrintFeatureOption { name: <unnamed>, ",
+                "scored_properties: [ScoredProperty { name: Scored, parameter_ref: <unnamed>, ",
+                "value: String(\"A\"), scored_properties: [ScoredProperty { name: <unnamed>, ",
+                "parameter_ref: Parameter, value: <none>, scored_properties: [], ",
+                "properties: [] }], properties: [] }], properties: [] }, ",
+                "PrintFeatureOption { name: Option, scored_properties: [], properties: [] }], ",
+                "features: [] }] })",
+            )
+        );
+        assert_eq!(
+            format!("{:?}", ticket),
+            concat!(
+                "PrintTicket(PrintTicketDocument { properties: [Property { ",
+                "name: {http://test.namespace/}test:Property2, value: Integer(2), ",
+                "properties: [Property { name: Sub, value: <none>, properties: [] }] }], ",
+                "parameter_inits: [ParameterInit { name: Init, ",
+                "value: QName({http://test.namespace/}test:Property2) }], features: [] })",
+            )
+        );
+        assert_eq!(
+            format!("{:#?}", ticket),
+            r#"PrintTicket(
+    PrintTicketDocument {
+        properties: [
+            Property {
+                name: {http://test.namespace/}test:Property2,
+                value: Integer(2),
+                properties: [
+                    Property {
+                        name: Sub,
+                        value: <none>,
+                        properties: [],
+                    },
+                ],
+            },
+        ],
+        parameter_inits: [
+            ParameterInit {
+                name: Init,
+                value: QName({http://test.namespace/}test:Property2),
+            },
+        ],
+        features: [],
+    },
+)"#
+        );
+    }
 
     fn new_test_properties() -> Vec<Property> {
         vec![
