@@ -1,7 +1,21 @@
 use std::fmt;
 use xml::name::OwnedName;
 
-#[derive(Clone, PartialEq, Eq, Hash, fmt_derive::Debug)]
+fn fmt_optional_name(name: &Option<OwnedName>, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    match name {
+        Some(name) => write!(f, "{name}"),
+        None => f.write_str("<unnamed>"),
+    }
+}
+
+fn fmt_optional_value(value: &Option<PropertyValue>, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    match value {
+        Some(value) => write!(f, "{value:?}"),
+        None => f.write_str("<none>"),
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
 /// Represents a Print Schema document.
 pub enum PrintSchemaDocument {
     /// Documents that typed as [`PrintCapabilitiesDocument`].
@@ -10,7 +24,7 @@ pub enum PrintSchemaDocument {
     PrintTicket(PrintTicketDocument),
 }
 
-#[derive(Clone, PartialEq, Eq, Hash, fmt_derive::Debug)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
 /// Represents a PrintCapabilities document.
 pub struct PrintCapabilitiesDocument {
     /// Properties of the document
@@ -21,7 +35,7 @@ pub struct PrintCapabilitiesDocument {
     pub features: Vec<PrintFeature>,
 }
 
-#[derive(Clone, PartialEq, Eq, Hash, fmt_derive::Debug)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
 /// Represents a PrintTicket document.
 pub struct PrintTicketDocument {
     /// Properties of the document
@@ -32,11 +46,12 @@ pub struct PrintTicketDocument {
     pub features: Vec<PrintFeature>,
 }
 
-#[derive(Clone, PartialEq, Eq, Hash, fmt_derive::Debug)]
+#[derive(Clone, PartialEq, Eq, Hash, educe::Educe)]
+#[educe(Debug)]
 /// Represents a Print Feature.
 pub struct PrintFeature {
     /// The name of the feature.
-    #[fmt("{}", self.name)]
+    #[educe(Debug(method(fmt::Display::fmt)))]
     pub name: OwnedName,
     /// Properties of the feature
     pub properties: Vec<Property>,
@@ -46,32 +61,34 @@ pub struct PrintFeature {
     pub features: Vec<PrintFeature>,
 }
 
-#[derive(Clone, PartialEq, Eq, Hash, fmt_derive::Debug)]
+#[derive(Clone, PartialEq, Eq, Hash, educe::Educe)]
+#[educe(Debug)]
 /// Represents a parameter initialization used in a [`PrintTicketDocument`].
 pub struct ParameterInit {
     /// The name of the parameter.
-    #[fmt("{}", self.name)]
+    #[educe(Debug(method(fmt::Display::fmt)))]
     pub name: OwnedName,
     /// The value of the parameter.
-    #[fmt("{:?}", self.value)]
     pub value: PropertyValue,
 }
 
-#[derive(Clone, PartialEq, Eq, Hash, fmt_derive::Debug)]
+#[derive(Clone, PartialEq, Eq, Hash, educe::Educe)]
+#[educe(Debug)]
 /// Represents a parameter definition used in a [`PrintCapabilitiesDocument`].
 pub struct ParameterDef {
     /// The name of the parameter.
-    #[fmt("{}", self.name)]
+    #[educe(Debug(method(fmt::Display::fmt)))]
     pub name: OwnedName,
     /// Properties of the parameter
     pub properties: Vec<Property>,
 }
 
-#[derive(Clone, PartialEq, Eq, Hash, fmt_derive::Debug)]
+#[derive(Clone, PartialEq, Eq, Hash, educe::Educe)]
+#[educe(Debug)]
 /// Represents a possible option for a [`PrintFeature`].
 pub struct PrintFeatureOption {
     /// The name of the option.
-    #[fmt("{}", self.name.as_ref().map(|x| x.to_string()).unwrap_or("<unnamed>".to_string()))]
+    #[educe(Debug(method(fmt_optional_name)))]
     pub name: Option<OwnedName>,
     /// Scored-properties of the option
     pub scored_properties: Vec<ScoredProperty>,
@@ -79,19 +96,20 @@ pub struct PrintFeatureOption {
     pub properties: Vec<Property>,
 }
 
-#[derive(Clone, PartialEq, Eq, Hash, fmt_derive::Debug)]
+#[derive(Clone, PartialEq, Eq, Hash, educe::Educe)]
+#[educe(Debug)]
 /// Represents a scored-property.
 /// A [`ScoredProperty`] declares a property that is intrinsic to an [Option](PrintFeatureOption).
 /// Such properties should be compared when evaluating how closely a requested Option matches a device-supported Option.
 pub struct ScoredProperty {
     /// The name of the scored-property.
-    #[fmt("{}", self.name.as_ref().map(|x| x.to_string()).unwrap_or("<unnamed>".to_string()))]
+    #[educe(Debug(method(fmt_optional_name)))]
     pub name: Option<OwnedName>,
     /// The parameter that this scored-property depends on.
-    #[fmt("{}", self.parameter_ref.as_ref().map(|x| x.to_string()).unwrap_or("<unnamed>".to_string()))]
+    #[educe(Debug(method(fmt_optional_name)))]
     pub parameter_ref: Option<OwnedName>,
     /// The value of the scored-property.
-    #[fmt("{}", self.value.as_ref().map(|x| format!("{:?}", x)).unwrap_or("<none>".to_string()))]
+    #[educe(Debug(method(fmt_optional_value)))]
     pub value: Option<PropertyValue>,
     /// Sub-scored-properties of the scored-property
     pub scored_properties: Vec<ScoredProperty>,
@@ -99,14 +117,15 @@ pub struct ScoredProperty {
     pub properties: Vec<Property>,
 }
 
-#[derive(Clone, PartialEq, Eq, Hash, fmt_derive::Debug)]
+#[derive(Clone, PartialEq, Eq, Hash, educe::Educe)]
+#[educe(Debug)]
 /// Represents a property.
 pub struct Property {
     /// The name of the property.
-    #[fmt("{}", self.name)]
+    #[educe(Debug(method(fmt::Display::fmt)))]
     pub name: OwnedName,
     /// The value of the property.
-    #[fmt("{}", self.value.as_ref().map(|x| format!("{:?}", x)).unwrap_or("<none>".to_string()))]
+    #[educe(Debug(method(fmt_optional_value)))]
     pub value: Option<PropertyValue>,
     /// Sub-properties of the property
     pub properties: Vec<Property>,
